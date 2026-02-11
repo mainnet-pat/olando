@@ -59,8 +59,7 @@ export const investInIssuanceFund = async ({
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
       cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      value: 1000n,
     }), {
       queryBalance: false,
     });
@@ -86,12 +85,10 @@ export const investInIssuanceFund = async ({
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
       cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: Number(investAmountSat) + 5000,
+      value: investAmountSat + 5000n,
     }), new SendRequest({
       cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      value: 1000n,
     })], {
       queryBalance: false,
     });

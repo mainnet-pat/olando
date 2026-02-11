@@ -2,7 +2,7 @@ import { binsAreEqual, hexToBin, privateKeyToP2pkhLockingBytecode } from "@bitau
 import { type SpendableCoin } from "cashlab";
 import { ExchangeLab, type GenerateChainedTradeTxResult, type PoolTrade, type PoolV0, type PoolV0Parameters, type TradeResult, type TradeTxResult } from "cashlab/build/cauldron/index.js";
 import { bigIntArraySortPolyfill, BurnTokenException, PayoutAmountRuleType, type PayoutRule, SpendableCoinType } from "cashlab/build/common/index.js";
-import { type TestNetWallet, type TokenI, type UtxoI, type Wallet } from "mainnet-js";
+import { type TestNetWallet, type TokenI, type Utxo, type Wallet } from "mainnet-js";
 
 export type RostrumCauldronContractSubscribeResponse = {
   type: string,
@@ -148,7 +148,7 @@ export const proposeTrade = async ({
  * Funds a proposed trade by selecting input coins from a wallet and generating trade transactions.
  *
  * @param {Object} options - The options for funding the trade.
- * @param {Wallet | TestNetWallet} options.wallet - The wallet to use for funding the trade.
+ * @param {Wallet | TestNetWallet } options.wallet - The wallet to use for funding the trade.
  * @param {TradeResult} options.tradeProposal - The trade proposal containing the trade entries.
  * @param {bigint} [options.txFeePerByte=1n] - The transaction fee per byte.
  * @param {boolean} [options.burnDustTokens=true] - Whether to burn dust tokens.
@@ -166,7 +166,7 @@ export const fundProposedTrade = async ({
     tradeProposal: TradeProposal,
     txFeePerByte?: bigint,
     burnDustTokens?: boolean,
-    utxos?: UtxoI[]
+    utxos?: Utxo[]
   }): Promise<TradeTxResult[]> => {
   const exlab = new ExchangeLab();
 
@@ -221,7 +221,7 @@ export const fundProposedTrade = async ({
   // to lock the coins, Having that, The following uses pkh & its cashaddr from the wallet
   // to construct the locking_bytecode & then retrieves the utxos associated with the addr
   const walletPrivateKey = wallet.privateKey as Uint8Array;
-  const utxoList: UtxoI[] = utxos ?? await wallet.getAddressUtxos(wallet.cashaddr);
+  const utxoList: Utxo[] = utxos ?? await wallet.getUtxos();
   const inputCoins: SpendableCoin[] = [];
   const walletLockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: walletPrivateKey, throwErrors: true })
   // txfee reserve
@@ -235,17 +235,17 @@ export const fundProposedTrade = async ({
   nativeTokenBalance.value -= txfeeReserve;
 
   // supply input coins for tokens with negative balance
-  const includedUtxoList: UtxoI[] = [];
+  const includedUtxoList: Utxo[] = [];
   for (const tokenBalance of tokenBalances) {
     while (tokenBalance.value < 0n) {
       // select from utxo_list
       let subUtxoList
       if (tokenBalance.tokenId === NATIVE_BCH_TOKEN_ID) {
-        subUtxoList = utxoList.filter((a) => includedUtxoList.find((b) => a === b) === undefined && a.satoshis > 0);
-        subUtxoList.sort((a, b) => b.satoshis - a.satoshis);
+        subUtxoList = utxoList.filter((a) => includedUtxoList.find((b) => a === b) === undefined && a.satoshis > 0n);
+        subUtxoList.sort((a, b) => Number(b.satoshis - a.satoshis));
       } else {
-        subUtxoList = utxoList.filter((a) => includedUtxoList.find((b) => a === b) === undefined && a.token?.tokenId === tokenBalance.tokenId && a.token?.capability === undefined && a.token?.commitment === undefined && a.token.amount > 0n);
-        bigIntArraySortPolyfill(subUtxoList, (a: UtxoI, b: UtxoI) => (b.token as TokenI).amount - (a.token as TokenI).amount);
+        subUtxoList = utxoList.filter((a) => includedUtxoList.find((b) => a === b) === undefined && a.token?.category === tokenBalance.tokenId && a.token?.nft?.capability === undefined && a.token?.nft?.commitment === undefined && a.token.amount > 0n);
+        bigIntArraySortPolyfill(subUtxoList, (a: Utxo, b: Utxo) => (b.token as TokenI).amount - (a.token as TokenI).amount);
       }
       const utxo = subUtxoList.shift();
       if (utxo === undefined) {
@@ -263,7 +263,7 @@ export const fundProposedTrade = async ({
           locking_bytecode: walletLockingBytecode,
           token: utxo.token !== undefined ? {
             amount: utxo.token.amount,
-            token_id: utxo.token.tokenId,
+            token_id: utxo.token.category,
           } : undefined,
           amount: BigInt(utxo.satoshis),
         },

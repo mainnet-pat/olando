@@ -1,10 +1,10 @@
 import { bigIntToVmNumber, binToHex, CashAddressNetworkPrefix, cashAddressToLockingBytecode, CashAddressType, decodeCashAddress, encodeCashAddress, hexToBin, padMinimallyEncodedVmNumber, vmNumberToBigInt } from "@bitauth/libauth";
-import { Artifact, Contract, encodeFunctionArgument, FunctionArgument, MockNetworkProvider, NetworkProvider, Utxo } from "cashscript";
+import { Artifact, Contract, encodeFunctionArgument, FunctionArgument, MockNetworkProvider, NetworkProvider, Utxo as CsUtxo } from "cashscript";
 import AuthGuardArtifact from "../artifacts/AuthGuard.artifact.js";
 import CauldronPoolArtifact from "../artifacts/CauldronPool.artifact.js";
 import IssuanceFundArtifact from "../artifacts/IssuanceFund.artifact.js";
 import Multisig_2of3Artifact from "../artifacts/Multisig_2of3.artifact.js";
-import { TokenI, UtxoI } from "mainnet-js";
+import { TokenI, Utxo } from "mainnet-js";
 
 export const MaxTokenSupply = 8530600968_64n; // initial contract supply
 //export const AuthGuardInitialSupply = 8888888888888888_88n; // OLA genesis supply
@@ -141,17 +141,19 @@ export const getIssuanceContract = ({
   );
 }
 
-export const toMainnetUtxo = (utxo: Utxo) =>
+export const toMainnetUtxo = (utxo: CsUtxo) =>
   ({
-    satoshis: Number(utxo.satoshis),
+    satoshis: utxo.satoshis,
     txid: utxo.txid,
     vout: utxo.vout,
     token: utxo.token
       ? ({
           amount: utxo.token?.amount ? BigInt(utxo.token?.amount) : undefined,
-          tokenId: utxo.token?.category,
-          capability: utxo.token?.nft?.capability as any,
-          commitment: utxo.token?.nft?.commitment,
+          category: utxo.token?.category,
+          nft: {
+            capability: utxo.token?.nft?.capability as any,
+            commitment: utxo.token?.nft?.commitment,
+          },
         } as TokenI)
       : undefined,
-  } as UtxoI);
+  } as Utxo);

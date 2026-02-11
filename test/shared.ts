@@ -1,6 +1,6 @@
 import { encodeCashAddress, encodePrivateKeyWif, hash160, hexToBin, secp256k1 } from "@bitauth/libauth";
-import { Contract, MockNetworkProvider, randomNFT, randomUtxo, SignatureTemplate } from "cashscript";
-import { binToHex, TestNetWallet, TokenI, UtxoI } from "mainnet-js";
+import { Contract, MockNetworkProvider, randomNFT, randomUtxo, SignatureTemplate, Utxo as CsUtxo } from "cashscript";
+import { binToHex, TestNetWallet, TokenI, Utxo, } from "mainnet-js";
 import AuthGuardArtifact from "../artifacts/AuthGuard.artifact.js";
 import Multisig_2of3Artifact from "../artifacts/Multisig_2of3.artifact.js";
 import { AuthGuardInitialSupply, getCauldronPoolContractInstance, olandoCategory, replaceArtifactPlaceholders } from "../src";
@@ -32,18 +32,21 @@ export const daveAddress = encodeCashAddress({ prefix: 'bchtest', type: 'p2pkh',
 export const MockWallet = async (provider: MockNetworkProvider): Promise<TestNetWallet> => {
   const wif = encodePrivateKeyWif(alicePriv, "testnet");
   const wallet = await TestNetWallet.fromWIF(wif);
-  wallet.getAddressUtxos = async (address?: string): Promise<UtxoI[]> => {
+  wallet.getUtxos = async (address?: string): Promise<Utxo[]> => {
     const utxos = await provider.getUtxos(address ?? aliceAddress);
     return utxos.map(utxo => ({
       txid: utxo.txid,
       vout: utxo.vout,
-      satoshis: Number(utxo.satoshis),
+      satoshis: utxo.satoshis,
       token: utxo.token ? {
         amount: utxo.token.amount,
-        tokenId: utxo.token.category,
-        capability: utxo.token.nft?.capability,
-        commitment: utxo.token.nft?.commitment,
+        category: utxo.token.category,
+        nft: {
+          capability: utxo.token.nft?.capability,
+          commitment: utxo.token.nft?.commitment,
+        }
       } as TokenI : undefined,
+      address: address ?? aliceAddress,
     }));
   };
 

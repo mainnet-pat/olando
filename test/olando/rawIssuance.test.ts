@@ -171,9 +171,8 @@ export const investInIssuanceFundExtraOutput = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     }));
     userUtxos = await provider.getUtxos(address);
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
@@ -192,13 +191,11 @@ export const investInIssuanceFundExtraOutput = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1e8 * investAmountBch + 5000,
+      cashaddr: wallet.getDepositAddress(),
+      value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     })]);
 
     userUtxos = await provider.getUtxos(address);
@@ -414,9 +411,8 @@ export const investInIssuanceFundSmallerCauldronOutputTokenAmount = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     }));
     userUtxos = await provider.getUtxos(address);
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
@@ -435,13 +431,11 @@ export const investInIssuanceFundSmallerCauldronOutputTokenAmount = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1e8 * investAmountBch + 5000,
+      cashaddr: wallet.getDepositAddress(),
+      value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     })]);
 
     userUtxos = await provider.getUtxos(address);
@@ -636,9 +630,8 @@ export const investInIssuanceFundGreaterCauldronOutputTokenAmount = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     }));
     userUtxos = await provider.getUtxos(address);
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
@@ -657,13 +650,11 @@ export const investInIssuanceFundGreaterCauldronOutputTokenAmount = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1e8 * investAmountBch + 5000,
+      cashaddr: wallet.getDepositAddress(),
+      value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
-      unit: 'sat',
-      value: 1000,
+      cashaddr: wallet.getDepositAddress(),
+      value: 1000n,
     })]);
 
     userUtxos = await provider.getUtxos(address);
