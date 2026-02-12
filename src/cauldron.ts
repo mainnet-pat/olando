@@ -220,10 +220,9 @@ export const fundProposedTrade = async ({
   // The current impl uses mainnet-js, And mainnet's wallets mainly use p2pkh addresses
   // to lock the coins, Having that, The following uses pkh & its cashaddr from the wallet
   // to construct the locking_bytecode & then retrieves the utxos associated with the addr
-  const walletPrivateKey = wallet.privateKey as Uint8Array;
+  const walletCache = wallet.walletCache;
   const utxoList: Utxo[] = utxos ?? await wallet.getUtxos();
   const inputCoins: SpendableCoin[] = [];
-  const walletLockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: walletPrivateKey, throwErrors: true })
   // txfee reserve
   // TODO:: have an estimate of txfee reserve
   const txfeeReserve: bigint = BigInt(200 * tradeProposal.entries.length + 1000);
@@ -256,6 +255,12 @@ export const fundProposedTrade = async ({
       if (tokenBalance.tokenId !== NATIVE_BCH_TOKEN_ID) {
         tokenBalance.value += (utxo.token as TokenI).amount;
       }
+
+      const privateKey = walletCache.get(utxo.address)?.privateKey;
+      if (privateKey === undefined) {
+        throw new Error(`Private key not found in wallet cache for address ${utxo.address}`);
+      }
+      const walletLockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: privateKey, throwErrors: true })
       inputCoins.push({
         type: SpendableCoinType.P2PKH,
         // @ts-ignore
@@ -271,7 +276,7 @@ export const fundProposedTrade = async ({
           index: utxo.vout,
           txhash: hexToBin(utxo.txid),
         },
-        key: walletPrivateKey,
+        key: privateKey,
       });
     }
   }
@@ -318,6 +323,13 @@ export const fundProposedTrade = async ({
     throw new Error('txfee-per-byte should be a positive integer');
   }
 
+  const depositAddress = wallet.getDepositAddress();
+  const privateKey = walletCache.get(depositAddress)?.privateKey;
+  if (privateKey === undefined) {
+    throw new Error(`Private key not found in wallet cache for address ${depositAddress}`);
+  }
+  const walletLockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: privateKey, throwErrors: true })
+
   const payoutRules: PayoutRule[] = [
     {
       type: PayoutAmountRuleType.CHANGE,
@@ -325,7 +337,7 @@ export const fundProposedTrade = async ({
       locking_bytecode: walletLockingBytecode,
       spending_parameters: {
         type: SpendableCoinType.P2PKH,
-        key: walletPrivateKey,
+        key: privateKey,
       },
       shouldBurn: mkPrepareShouldBurnCall((tokenId: TokenId, amount: bigint, valueInBch: bigint): void => {
         if (tokenId !== NATIVE_BCH_TOKEN_ID && burnDustTokens && valueInBch < DEFAULT_DUST_TOKEN_MIN_IN_BCH) {

@@ -29,25 +29,14 @@ export const davePub = secp256k1.derivePublicKeyCompressed(davePriv) as Uint8Arr
 export const davePkh = hash160(davePub);
 export const daveAddress = encodeCashAddress({ prefix: 'bchtest', type: 'p2pkh', payload: davePkh, throwErrors: true }).address;
 
-export const MockWallet = async (provider: MockNetworkProvider): Promise<TestNetWallet> => {
-  const wif = encodePrivateKeyWif(alicePriv, "testnet");
-  const wallet = await TestNetWallet.fromWIF(wif);
-  wallet.getUtxos = async (address?: string): Promise<Utxo[]> => {
-    const utxos = await provider.getUtxos(address ?? aliceAddress);
+export const MockWallet = async (provider: MockNetworkProvider, privKey?: Uint8Array): Promise<TestNetWallet> => {
+  const wallet = await TestNetWallet.fromPrivateKey(privKey ?? alicePriv);
+  wallet.provider.getUtxos = async (cashaddr: string): Promise<Utxo[]> => {
+    const utxos = await provider.getUtxos(cashaddr);
     return utxos.map(utxo => ({
-      txid: utxo.txid,
-      vout: utxo.vout,
-      satoshis: utxo.satoshis,
-      token: utxo.token ? {
-        amount: utxo.token.amount,
-        category: utxo.token.category,
-        nft: {
-          capability: utxo.token.nft?.capability,
-          commitment: utxo.token.nft?.commitment,
-        }
-      } as TokenI : undefined,
-      address: address ?? aliceAddress,
-    }));
+      ...utxo,
+      address: cashaddr,
+    })) as Utxo[];
   };
 
   wallet.submitTransaction = async (transaction: Uint8Array, awaitPropagation?: boolean | undefined): Promise<string> => {

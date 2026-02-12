@@ -1,7 +1,7 @@
 import { HashType, MockNetworkProvider, randomUtxo, SignatureAlgorithm, SignatureTemplate } from "cashscript";
 import 'cashscript/jest';
 import { addMultisigSignature, deployContractFromAuthGuard, dissolveIssuanceFund, olandoCategory } from "../../src/index.js";
-import { aliceAddress, alicePriv, bobPriv, getAdminMultisig2of3Contract, getCouncilMultisig2of3Contract, setupAuthGuard } from "../shared.js";
+import { aliceAddress, alicePriv, bobPriv, getAdminMultisig2of3Contract, getCouncilMultisig2of3Contract, MockWallet, setupAuthGuard } from "../shared.js";
 
 describe('Dissolving Contract', () => {
   it('test dissolving back into authguard', async () => {
@@ -17,8 +17,7 @@ describe('Dissolving Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -29,8 +28,7 @@ describe('Dissolving Contract', () => {
     const sigB = new SignatureTemplate(bobPriv, HashType.SIGHASH_ALL, SignatureAlgorithm.ECDSA);
 
     await dissolveIssuanceFund({
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       provider,
       olandoCategory,
       councilMultisigContract,
@@ -52,8 +50,7 @@ describe('Dissolving Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -64,8 +61,7 @@ describe('Dissolving Contract', () => {
     const sigB = new SignatureTemplate(bobPriv, HashType.SIGHASH_ALL, SignatureAlgorithm.ECDSA);
 
     await expect(dissolveIssuanceFund({
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       provider,
       olandoCategory,
       councilMultisigContract,
@@ -87,8 +83,7 @@ describe('Dissolving Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -99,8 +94,7 @@ describe('Dissolving Contract', () => {
     const sigB = Uint8Array.from(Array(71));
 
     const partiallySignedTxHex = await dissolveIssuanceFund({
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       provider,
       olandoCategory,
       councilMultisigContract,
@@ -132,8 +126,7 @@ describe('Dissolving Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -144,8 +137,7 @@ describe('Dissolving Contract', () => {
     const sigB = Uint8Array.from(Array(71));
 
     const partiallySignedTxHex = await dissolveIssuanceFund({
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       provider,
       olandoCategory,
       councilMultisigContract,

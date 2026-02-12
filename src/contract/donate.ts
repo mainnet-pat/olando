@@ -6,8 +6,6 @@ import { TestNetWallet, TokenSendRequest, Wallet } from "mainnet-js";
 
 // Donates tokens to the IssuanceFund contract, changes are sent back to the donor
 export const donate = async ({
-  address,
-  privKey,
   wallet,
   provider,
   olandoCategory,
@@ -15,8 +13,6 @@ export const donate = async ({
   adminMultisigContract,
   donationTokenAmount,
 } : {
-  address: string,
-  privKey: Uint8Array,
   wallet: Wallet | TestNetWallet,
   provider: NetworkProvider,
   olandoCategory: string,
@@ -27,8 +23,6 @@ export const donate = async ({
   if (donationTokenAmount <= 0n) {
     throw new Error('Donation token amount must be greater than zero');
   }
-
-  const aliceSigTemplate = new SignatureTemplate(privKey);
 
   const issuanceFundContract = new Contract(
     IssuanceFundArtifact,
@@ -42,7 +36,7 @@ export const donate = async ({
     u.token.nft.commitment.length === 16
   )!;
 
-  let utxos = await provider.getUtxos(address);
+  let utxos = await wallet.getUtxos();
   const tokenUtxos = utxos.filter(u => u.token?.category === olandoCategory);
   if (tokenUtxos.reduce((sum, u) => sum + (u.token?.category === olandoCategory ? u.token.amount : 0n), 0n) < donationTokenAmount) {
     throw new Error(`Not enough ${olandoCategory} tokens in wallet to donate ${donationTokenAmount}`);
@@ -53,13 +47,14 @@ export const donate = async ({
       category: olandoCategory,
       amount: donationTokenAmount,
     }));
+    await wallet.waitForUpdate();
 
-    utxos = await provider.getUtxos(address);
+    utxos = await wallet.getUtxos();
   }
 
   const fundingUtxo = utxos.find(utxo => utxo.token === undefined && utxo.satoshis >= 5000n);
   if (!fundingUtxo) {
-    throw new Error(`No BCH UTXO found for ${address} with at least 5000 satoshis`);
+    throw new Error(`No BCH UTXO found in wallet with at least 5000 satoshis`);
   }
 
   const donationUtxo = utxos.find(utxo =>
@@ -67,9 +62,15 @@ export const donate = async ({
     utxo.token.amount >= donationTokenAmount
   );
   if (!donationUtxo) {
-    throw new Error(`No ${olandoCategory} token UTXO found for ${address} with at least ${donationTokenAmount}`);
+    throw new Error(`No ${olandoCategory} token UTXO found in wallet with at least ${donationTokenAmount}`);
   }
 
+  const privKey = wallet.walletCache.get(donationUtxo.address)?.privateKey;
+  if (!privKey) {
+    throw new Error(`No private key found for donation UTXO address ${donationUtxo.address}`);
+  }
+
+  const aliceSigTemplate = new SignatureTemplate(privKey);
   const builder = new TransactionBuilder({ provider })
     .addInput(contractUtxo, issuanceFundContract.unlock.donate())
     .addInput(donationUtxo, aliceSigTemplate.unlockP2PKH())
@@ -87,7 +88,7 @@ export const donate = async ({
   const tokenChange = donationUtxo.token!.amount - donationTokenAmount;
   if (tokenChange > 0n) {
     builder.addOutput({
-      to: toTokenAddress(address),
+      to: toTokenAddress(donationUtxo.address),
       amount: 1000n,
       token: {
         ...donationUtxo.token!,
@@ -100,7 +101,7 @@ export const donate = async ({
   const change = builder.inputs.reduce((sum, input) => sum + input.satoshis, 0n) -
     builder.outputs.reduce((sum, output) => sum + (output.amount ?? 0n), 0n);
   builder.addOutput({
-    to: address,
+    to: donationUtxo.address,
     amount: change - BigInt(txSize) - 100n, // BCH change
     token: undefined,
   });

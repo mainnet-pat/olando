@@ -3,19 +3,18 @@ import { Contract, NetworkProvider, SignatureTemplate, TransactionBuilder } from
 import IssuanceFundArtifact from '../../artifacts/IssuanceFund.artifact.js';
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact.js";
 import { addressToLockScript, findAuthGuard, MaxTokenSupply, padVmNumber, toTokenAddress } from "../index.js";
+import { TestNetWallet, Wallet } from "mainnet-js";
 
 // Deploys the IssuanceFund contract, transfers the mutable authguarded NFT to the IssuanceFund contract.
 export const deployContractFromAuthGuard = async ({
-  deployerAddress,
-  deployerPriv,
+  wallet,
   provider,
   councilContract,
   adminContract,
   olandoCategory,
   deploymentMtp,
 } : {
-  deployerAddress: string,
-  deployerPriv: Uint8Array,
+  wallet: Wallet | TestNetWallet,
   provider: NetworkProvider,
   councilContract: Contract<typeof Multisig_2of3Artifact>,
   adminContract: Contract<typeof Multisig_2of3Artifact>,
@@ -25,7 +24,7 @@ export const deployContractFromAuthGuard = async ({
   const authGuard = await findAuthGuard({
     predeployment: true,
     provider,
-    authKeyHolderAddress: deployerAddress,
+    wallet,
     olandoCategory: olandoCategory,
   })
 
@@ -40,9 +39,14 @@ export const deployContractFromAuthGuard = async ({
   const deploymentTime = deploymentMtp ?? BigInt(Math.floor(Date.now() / 1000) - 2 * 60 * 60); // Current time in seconds since epoch - 2h
   const lastInteractionTime = deploymentTime;
 
-  const utxos = await provider.getUtxos(deployerAddress);
+  const utxos = await wallet.getUtxos();
 
   const fundingUtxo = utxos.find(utxo => utxo.token === undefined && utxo.satoshis >= 100000n)!;
+
+  const deployerPriv = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
+  if (!deployerPriv) {
+    throw new Error(`No private key found for funding UTXO address ${fundingUtxo.address}`);
+  }
 
   const builder = new TransactionBuilder({ provider })
     .addInput(authGuard.authGuardUtxo, authGuard.authGuardContract.unlock.unlockWithNft(true))
@@ -59,12 +63,12 @@ export const deployContractFromAuthGuard = async ({
     .addOutput(
       authGuard.authKeyUtxo.token
         ? {
-            to: toTokenAddress(deployerAddress),
+            to: toTokenAddress(wallet.getDepositAddress()),
             amount: authGuard.authKeyUtxo.satoshis,
             token: authGuard.authKeyUtxo.token,
           }
         : {
-            to: toTokenAddress(deployerAddress),
+            to: toTokenAddress(wallet.getDepositAddress()),
             amount: authGuard.authKeyUtxo.satoshis,
           }
     )
@@ -88,7 +92,7 @@ export const deployContractFromAuthGuard = async ({
       amount: 1000n, // intentionally low amount to avoid this utxo being spent alone
     })
     .addOutput({
-      to: deployerAddress,
+      to: wallet.getChangeAddress(),
       amount: fundingUtxo.satoshis - 3000n, // BCH change
     });
 

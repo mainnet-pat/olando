@@ -1,7 +1,7 @@
 import { HashType, MockNetworkProvider, randomUtxo, SignatureAlgorithm, SignatureTemplate } from "cashscript";
 import 'cashscript/jest';
 import { addMultisigSignature, deployContractFromAuthGuard, getIssuanceContract, migrate, olandoCategory } from "../../src/index.js";
-import { aliceAddress, alicePriv, bobPriv, getAdminMultisig2of3Contract, getCouncilMultisig2of3Contract, setupAuthGuard } from "../shared.js";
+import { aliceAddress, alicePriv, bobPriv, getAdminMultisig2of3Contract, getCouncilMultisig2of3Contract, MockWallet, setupAuthGuard } from "../shared.js";
 
 describe('Migrating Contract', () => {
   it('test migrating contract, set council to be the same as admin', async () => {
@@ -16,8 +16,7 @@ describe('Migrating Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -36,8 +35,7 @@ describe('Migrating Contract', () => {
 
     const action = migrate({
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
       newAdminMultisigContractAddress: councilMultisigContract.address,
@@ -62,8 +60,7 @@ describe('Migrating Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -82,8 +79,7 @@ describe('Migrating Contract', () => {
 
     const partiallySignedTxHex = await migrate({
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
       newAdminMultisigContractAddress: councilMultisigContract.address,
@@ -115,8 +111,7 @@ describe('Migrating Contract', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -135,8 +130,7 @@ describe('Migrating Contract', () => {
 
     const partiallySignedTxHex = await migrate({
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
+      wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
       newAdminMultisigContractAddress: councilMultisigContract.address,

@@ -11,8 +11,6 @@ import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 export const investInIssuanceFund = async ({
   investAmountBch,
   provider,
-  address,
-  privKey,
   wallet,
   councilMultisigContract,
   adminMultisigContract,
@@ -21,16 +19,13 @@ export const investInIssuanceFund = async ({
 } : {
   investAmountBch: number,
   provider: NetworkProvider,
-  address: string,
-  privKey: Uint8Array,
   wallet: Wallet | TestNetWallet,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   adminMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   olandoCategory: string,
   send?: boolean,
 }) => {
-  const aliceSigTemplate = new SignatureTemplate(privKey);
-  let userUtxos = await provider.getUtxos(address);
+  let userUtxos = await wallet.getUtxos();
 
   const issuanceFundContract = new Contract(IssuanceFundArtifact, [
     addressToLockScript(councilMultisigContract.address),
@@ -53,7 +48,7 @@ export const investInIssuanceFund = async ({
 
   let userBchUtxos = userUtxos.filter(u => u.token === undefined);
   if (userBchUtxos.length === 0) {
-    throw new Error(`No BCH UTXOs found for ${address}`);
+    throw new Error(`No BCH UTXOs found in wallet`);
   }
 
   if (userBchUtxos.length === 1) {
@@ -64,9 +59,9 @@ export const investInIssuanceFund = async ({
       queryBalance: false,
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await wallet.waitForUpdate();
 
-    userUtxos = await provider.getUtxos(address);
+    userUtxos = await wallet.getUtxos();
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
   }
 
@@ -93,9 +88,9 @@ export const investInIssuanceFund = async ({
       queryBalance: false,
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await wallet.waitForUpdate();
 
-    userUtxos = await provider.getUtxos(address);
+    userUtxos = await wallet.getUtxos();
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
     investmentUtxo = userBchUtxos.find(u =>
       u.satoshis >= investAmountSat + 5000n
@@ -103,7 +98,7 @@ export const investInIssuanceFund = async ({
   }
 
   if (!investmentUtxo) {
-    throw new Error(`No funding UTXO found for ${address}`);
+    throw new Error(`No funding UTXO found in wallet`);
   }
 
   // a BCH-only utxo at index 1 to be used to balance the council output
@@ -114,11 +109,11 @@ export const investInIssuanceFund = async ({
   );
 
   if (!councilUtxo) {
-    throw new Error(`No council UTXO found for ${address}`);
+    throw new Error(`No council UTXO found in wallet`);
   }
 
   console.log("building cauldron swap tx base");
-  const utxos = userUtxos.filter(u => !(u.txid === councilUtxo.txid && u.vout === councilUtxo.vout)).map(toMainnetUtxo);
+  const utxos = userUtxos.filter(u => !(u.txid === councilUtxo.txid && u.vout === councilUtxo.vout));
   const { tradeTxList: proposedTxs, pools } = (await buildSwapTransaction(investAmountSat, wallet, olandoCategory, utxos));
   const proposedTx = proposedTxs[0]!;
 
@@ -166,6 +161,12 @@ export const investInIssuanceFund = async ({
 
   require(issue <= currentEmissionCap - issued, "Issue amount exceeds current emission cap");
 
+  const privKey = wallet.walletCache?.get(councilUtxo.address)?.privateKey;
+  if (!privKey) {
+    throw new Error(`Private key not found in wallet cache for address ${councilUtxo.address}`);
+  }
+
+  const aliceSigTemplate = new SignatureTemplate(privKey);
   const builder = new TransactionBuilder({ provider })
     .addInput(contractUtxo, issuanceFundContract.unlock.issue())
     .addInput(councilUtxo, aliceSigTemplate.unlockP2PKH());
@@ -228,7 +229,7 @@ export const investInIssuanceFund = async ({
     builder.outputs.reduce((sum, output) => sum + (output.amount ?? 0n), 0n);
 
   builder.addOutput({
-    to: address,
+    to: wallet.getChangeAddress(),
     amount: change - BigInt(txSize) - 200n, // BCH change
   });
 

@@ -22,8 +22,7 @@ describe('test contract functions', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -33,8 +32,6 @@ describe('test contract functions', () => {
     await investInIssuanceFund({
       investAmountBch: 0.001,
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
       wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
@@ -56,8 +53,7 @@ describe('test contract functions', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -67,8 +63,6 @@ describe('test contract functions', () => {
     await investInIssuanceFund({
       investAmountBch: 0.001,
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
       wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
@@ -90,8 +84,7 @@ describe('test contract functions', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -101,8 +94,6 @@ describe('test contract functions', () => {
     await expect(investInIssuanceFund({
       investAmountBch: 0.2,
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
       wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,
@@ -128,8 +119,7 @@ describe('test contract functions', () => {
     await setupAuthGuard(provider);
     await deployContractFromAuthGuard({
       provider,
-      deployerAddress: aliceAddress,
-      deployerPriv: alicePriv,
+      wallet: await MockWallet(provider),
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
@@ -139,8 +129,6 @@ describe('test contract functions', () => {
     await expect(investInIssuanceFund({
       investAmountBch: 0.001,
       provider,
-      address: aliceAddress,
-      privKey: alicePriv,
       wallet: await MockWallet(provider),
       councilMultisigContract,
       adminMultisigContract,

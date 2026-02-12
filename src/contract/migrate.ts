@@ -2,6 +2,7 @@ import { Contract, NetworkProvider, SignatureTemplate, TransactionBuilder } from
 import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact";
 import { addressToLockScript, toTokenAddress } from "../utils";
+import { TestNetWallet, Wallet } from "mainnet-js";
 
 // Migrates the IssuanceFund contract to a new instance, changes admin or council multisigs. Or does all actions at once.
 export const migrate = async ({
@@ -10,8 +11,7 @@ export const migrate = async ({
   councilMultisigContract,
   newAdminMultisigContractAddress,
   newIssuanceFundContractAddress,
-  address,
-  privKey,
+  wallet,
   signatures,
   olandoCategory,
   send = true,
@@ -21,14 +21,12 @@ export const migrate = async ({
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   newAdminMultisigContractAddress: string,
   newIssuanceFundContractAddress: string,
-  address: string,
-  privKey: Uint8Array,
+  wallet: Wallet | TestNetWallet,
   signatures: [Uint8Array | SignatureTemplate, Uint8Array | SignatureTemplate],
   olandoCategory: string,
   send?: boolean,
 }) => {
-  const aliceSigTemplate = new SignatureTemplate(privKey);
-  const userUtxos = await provider.getUtxos(address);
+  const userUtxos = await wallet.getUtxos();
   const issuanceFundContract = new Contract(
     IssuanceFundArtifact,
     [addressToLockScript(councilMultisigContract.address), addressToLockScript(adminMultisigContract.address)],
@@ -55,8 +53,14 @@ export const migrate = async ({
     u.satoshis >= 10_000n
   );
   if (!fundingUtxo) {
-    throw new Error(`No funding UTXO found for ${address}`);
+    throw new Error(`No funding UTXO found in wallet`);
   }
+
+  const privKey = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
+  if (!privKey) {
+    throw new Error(`No private key found in wallet`);
+  }
+  const aliceSigTemplate = new SignatureTemplate(privKey);
 
   console.log("building migration tx")
   const builder = new TransactionBuilder({ provider })
@@ -77,7 +81,7 @@ export const migrate = async ({
   const change = builder.inputs.reduce((sum, input) => sum + input.satoshis, 0n) -
     builder.outputs.reduce((sum, output) => sum + (output.amount ?? 0n), 0n);
   builder.addOutput({
-    to: address,
+    to: wallet.getChangeAddress(),
     amount: change - BigInt(txSize) - 100n, // BCH change
     token: undefined,
   });

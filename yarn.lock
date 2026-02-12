@@ -2190,10 +2190,10 @@ lru-cache@^6.0.0:
   dependencies:
     yallist "^4.0.0"
 
-mainnet-js@^3.1.4:
-  version "3.1.4"
-  resolved "https://registry.yarnpkg.com/mainnet-js/-/mainnet-js-3.1.4.tgz#63e92e45d4ea26ebad98218aca9391684ac86f0c"
-  integrity sha512-j/5nBAGH59su6oxH+vsHnqNNfGUJoOPi8pAmjyOZMty93TcFj9fAsTuM1pWUdswkaJocchw21qIbBkvh62mwrQ==
+mainnet-js@^3.1.6:
+  version "3.1.6"
+  resolved "https://registry.yarnpkg.com/mainnet-js/-/mainnet-js-3.1.6.tgz#6938c9812857d21c6ba2e1bc5d07f2f8f23ae1f1"
+  integrity sha512-GhMJ3KwAFqJoskm3f4TkZnuATUPogN3vXAnj1k+/bL7ZU0PKEDYbEdU8BzTygOBilR+isu8+b8BOq3xtg267BA==
   dependencies:
     "@bitauth/libauth" "^3.1.0-next.8"
     "@electrum-cash/network" "^4.1.3"
