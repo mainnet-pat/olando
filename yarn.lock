@@ -331,7 +331,7 @@
   dependencies:
     debug "^4.3.7"
 
-"@electrum-cash/network@^4.1.1", "@electrum-cash/network@^4.1.3":
+"@electrum-cash/network@^4.1.1":
   version "4.1.3"
   resolved "https://registry.yarnpkg.com/@electrum-cash/network/-/network-4.1.3.tgz#195a96e8bb34493c622223992da0649c753aafff"
   integrity sha512-amMvdcEfHhquoUkhN7x/H04KPYfqd5LilOGcg6O1OdUks1Mcrcah8WfHICHW/qyZ3Rgoos9o7Wx8gKz8qcSNzg==
@@ -343,10 +343,35 @@
     eventemitter3 "^5.0.1"
     lossless-json "^4.0.1"
 
+"@electrum-cash/network@^4.2.2":
+  version "4.2.2"
+  resolved "https://registry.yarnpkg.com/@electrum-cash/network/-/network-4.2.2.tgz#867b849938d196e887d56cf2cbecb8a1f2c9ea71"
+  integrity sha512-v2Wwt2o0VBBALPArx2dJEDvSqewKjiTW5KAd+jEXxxgdSxFygjJIrFcXryKOCv2CDbpE5+lXAogPAjx6FqW/nw==
+  dependencies:
+    "@electrum-cash/debug-logs" "^1.0.0"
+    "@electrum-cash/web-socket" "^1.2.3"
+    async-mutex "^0.5.0"
+    debug "^4.3.2"
+    eventemitter3 "^5.0.1"
+    lossless-json "^4.0.1"
+
 "@electrum-cash/web-socket@^1.0.0":
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/@electrum-cash/web-socket/-/web-socket-1.0.0.tgz#0ab57e46d41e941ffb57deff86afea3ae1379d5d"
   integrity sha512-+VQ6aPE7nUysyDn9SB7/uqKuVJmjrhvr0LRK2ANTeR1DfmXBnv5z29e/0zK5A7ZoAz0gdZZuLDzN46r8S5Cxig==
+  dependencies:
+    "@electrum-cash/debug-logs" "^1.0.0"
+    "@monsterbitar/isomorphic-ws" "^5.3.0"
+    "@types/ws" "^8.5.5"
+    async-mutex "^0.5.0"
+    eventemitter3 "^5.0.1"
+    lossless-json "^4.0.1"
+    ws "^8.13.0"
+
+"@electrum-cash/web-socket@^1.2.3":
+  version "1.2.3"
+  resolved "https://registry.yarnpkg.com/@electrum-cash/web-socket/-/web-socket-1.2.3.tgz#473b6ddb4dba513e1c4e62b163da219205e7b31b"
+  integrity sha512-sFWujTt98mvsMvE6gWjG44evkF3PcZhG1JffkkEUAVan+c9X51wkiWr3hkjPeIW0WfNpMTrFkvpGqVYmRj1RCA==
   dependencies:
     "@electrum-cash/debug-logs" "^1.0.0"
     "@monsterbitar/isomorphic-ws" "^5.3.0"
@@ -2190,13 +2215,13 @@ lru-cache@^6.0.0:
   dependencies:
     yallist "^4.0.0"
 
-mainnet-js@^3.1.6:
-  version "3.1.6"
-  resolved "https://registry.yarnpkg.com/mainnet-js/-/mainnet-js-3.1.6.tgz#6938c9812857d21c6ba2e1bc5d07f2f8f23ae1f1"
-  integrity sha512-GhMJ3KwAFqJoskm3f4TkZnuATUPogN3vXAnj1k+/bL7ZU0PKEDYbEdU8BzTygOBilR+isu8+b8BOq3xtg267BA==
+mainnet-js@^3.1.7:
+  version "3.1.7"
+  resolved "https://registry.yarnpkg.com/mainnet-js/-/mainnet-js-3.1.7.tgz#bd982e6fd07e9b530ece087d4a5d6ca14b070cd7"
+  integrity sha512-rOBN+qVON7Lhh2jrMwIA26xv23dAFULMR+DT+g9al9GnmNSdsUL2RuN50eWwkUxE2T4YFdTWT30FUKZczl8hRw==
   dependencies:
     "@bitauth/libauth" "^3.1.0-next.8"
-    "@electrum-cash/network" "^4.1.3"
+    "@electrum-cash/network" "^4.2.2"
   optionalDependencies:
     dotenv "^10.0.0"
 

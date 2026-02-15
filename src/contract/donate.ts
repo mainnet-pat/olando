@@ -2,7 +2,7 @@ import { NetworkProvider, Contract, randomUtxo, TransactionBuilder, MockNetworkP
 import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact";
 import { addressToLockScript, toTokenAddress } from "../utils";
-import { TestNetWallet, TokenSendRequest, Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, TestNetWallet, TokenSendRequest, Wallet } from "mainnet-js";
 
 // Donates tokens to the IssuanceFund contract, changes are sent back to the donor
 export const donate = async ({
@@ -13,7 +13,7 @@ export const donate = async ({
   adminMultisigContract,
   donationTokenAmount,
 } : {
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   provider: NetworkProvider,
   olandoCategory: string,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
@@ -43,7 +43,7 @@ export const donate = async ({
   }
   if (!tokenUtxos.find(utxo => utxo.token!.amount > donationTokenAmount) && tokenUtxos.length > 1) {
     await wallet.send(new TokenSendRequest({
-      cashaddr: toTokenAddress(wallet.cashaddr),
+      cashaddr: toTokenAddress(wallet.getDepositAddress()),
       category: olandoCategory,
       amount: donationTokenAmount,
     }));
@@ -88,7 +88,7 @@ export const donate = async ({
   const tokenChange = donationUtxo.token!.amount - donationTokenAmount;
   if (tokenChange > 0n) {
     builder.addOutput({
-      to: toTokenAddress(donationUtxo.address),
+      to: toTokenAddress(wallet.getChangeAddress()),
       amount: 1000n,
       token: {
         ...donationUtxo.token!,
@@ -101,7 +101,7 @@ export const donate = async ({
   const change = builder.inputs.reduce((sum, input) => sum + input.satoshis, 0n) -
     builder.outputs.reduce((sum, output) => sum + (output.amount ?? 0n), 0n);
   builder.addOutput({
-    to: donationUtxo.address,
+    to: wallet.getChangeAddress(),
     amount: change - BigInt(txSize) - 100n, // BCH change
     token: undefined,
   });

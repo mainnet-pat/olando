@@ -20,50 +20,23 @@ describe('test contract functions', () => {
     const adminMultisigContract = getAdminMultisig2of3Contract(provider);
 
     await setupAuthGuard(provider);
+    const wallet = await MockWallet(provider, alicePriv);
+
     await deployContractFromAuthGuard({
       provider,
-      wallet: await MockWallet(provider),
+      wallet,
       councilContract: councilMultisigContract,
       adminContract: adminMultisigContract,
       olandoCategory: olandoCategory,
       deploymentMtp: BigInt(Math.floor(Date.now() / 1000) - 40 * 60 * 60),
     });
 
+    const olandoBalanceBefore = await  wallet.getTokenBalance(olandoCategory);
+    expect(olandoBalanceBefore).toBe(0n);
     await investInIssuanceFund({
       investAmountBch: 0.001,
       provider,
-      wallet: await MockWallet(provider),
-      councilMultisigContract,
-      adminMultisigContract,
-      olandoCategory,
-    });
-  });
-
-  it('test issuance function, no council balancing input', async () => {
-    const provider = new MockNetworkProvider();
-    provider.reset();
-
-    provider.addUtxo(aliceAddress, randomUtxo({
-      satoshis: BigInt(0.12 * 1e8),
-    }));
-
-    const councilMultisigContract = getCouncilMultisig2of3Contract(provider);
-    const adminMultisigContract = getAdminMultisig2of3Contract(provider);
-
-    await setupAuthGuard(provider);
-    await deployContractFromAuthGuard({
-      provider,
-      wallet: await MockWallet(provider),
-      councilContract: councilMultisigContract,
-      adminContract: adminMultisigContract,
-      olandoCategory: olandoCategory,
-      deploymentMtp: BigInt(Math.floor(Date.now() / 1000) - 40 * 60 * 60),
-    });
-
-    await investInIssuanceFund({
-      investAmountBch: 0.001,
-      provider,
-      wallet: await MockWallet(provider),
+      wallet,
       councilMultisigContract,
       adminMultisigContract,
       olandoCategory,

@@ -3,7 +3,7 @@ import { Contract, NetworkProvider, SignatureTemplate, TransactionBuilder } from
 import IssuanceFundArtifact from '../../artifacts/IssuanceFund.artifact.js';
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact.js";
 import { addressToLockScript, findAuthGuard, MaxTokenSupply, padVmNumber, toTokenAddress } from "../index.js";
-import { TestNetWallet, Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, TestNetWallet, Wallet } from "mainnet-js";
 
 // Deploys the IssuanceFund contract, transfers the mutable authguarded NFT to the IssuanceFund contract.
 export const deployContractFromAuthGuard = async ({
@@ -14,7 +14,7 @@ export const deployContractFromAuthGuard = async ({
   olandoCategory,
   deploymentMtp,
 } : {
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   provider: NetworkProvider,
   councilContract: Contract<typeof Multisig_2of3Artifact>,
   adminContract: Contract<typeof Multisig_2of3Artifact>,

@@ -2,7 +2,7 @@ import { Contract, NetworkProvider, SignatureTemplate, TransactionBuilder } from
 import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact";
 import { addressToLockScript, findAuthGuard, toTokenAddress } from "../utils";
-import { TestNetWallet, Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, TestNetWallet, Wallet } from "mainnet-js";
 
 // Dissolves the IssuanceFund contract back into the auth guard, transferring all tokens to the auth guard and BCH to the user
 // It is initiated by the user holding the auth key
@@ -16,7 +16,7 @@ export const dissolveIssuanceFund = async ({
   signatures,
   send = true,
 }: {
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   provider: NetworkProvider,
   olandoCategory: string,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,

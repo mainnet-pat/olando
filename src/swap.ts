@@ -1,6 +1,6 @@
 import { ElectrumClient, RPCParameter } from "@electrum-cash/network";
 import { ElectrumWebSocket } from "@electrum-cash/web-socket";
-import { Utxo, type TestNetWallet, type Wallet } from 'mainnet-js';
+import { HDWallet, TestNetHDWallet, Utxo, type TestNetWallet, type Wallet } from 'mainnet-js';
 import { type ActivePoolEntry, type ActivePoolsResult, fundProposedTrade, NATIVE_BCH_TOKEN_ID, proposeTrade, type RostrumCauldronContractSubscribeResponse } from './cauldron.js';
 
 export const getCauldronPools = async (tokenId: string): Promise<ActivePoolsResult> => {
@@ -61,7 +61,7 @@ export const getCauldronPools = async (tokenId: string): Promise<ActivePoolsResu
   });
 }
 
-export const buildSwapTransaction = async (bchInvestmentSatoshis: bigint, wallet: Wallet | TestNetWallet, olandoCategory: string, utxos?: Utxo[]) => {
+export const buildSwapTransaction = async (bchInvestmentSatoshis: bigint, wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet, olandoCategory: string, utxos?: Utxo[]) => {
   const pools = await getCauldronPools(olandoCategory);
 
   const tradeResult = await proposeTrade({

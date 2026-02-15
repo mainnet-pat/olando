@@ -1,11 +1,11 @@
 import { Contract, MockNetworkProvider, NetworkProvider, randomUtxo, SignatureTemplate, TransactionBuilder, Utxo } from "cashscript";
 import { addressToLockScript, zip, libauthOutputToCashScriptOutput } from "cashscript/dist/utils";
-import { Wallet, TestNetWallet, SendRequest, binToHex, hexToBin } from "mainnet-js";
+import { Wallet, TestNetWallet, SendRequest, binToHex, hexToBin, HDWallet, TestNetHDWallet } from "mainnet-js";
 import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact";
 import { deployContractFromAuthGuard, olandoCategory, vmToBigInt, getCauldronPoolContractInstance, toTokenAddress, padVmNumber, require, MaxTokenSupply } from "../../src";
 import { buildSwapTransaction } from "../../src/swap";
-import { aliceAddress, getCouncilMultisig2of3Contract, getAdminMultisig2of3Contract, setupAuthGuard, alicePriv, MockWallet } from "../shared";
+import { aliceAddress, getCouncilMultisig2of3Contract, getAdminMultisig2of3Contract, setupAuthGuard, MockWallet } from "../shared";
 
 describe('issuance raw tests', () => {
   it('add extra token output to steal from fund', async () => {
@@ -125,7 +125,7 @@ export const investInIssuanceFundExtraOutput = async ({
 } : {
   investAmountBch: number,
   provider: NetworkProvider,
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   adminMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   olandoCategory: string,
@@ -157,7 +157,7 @@ export const investInIssuanceFundExtraOutput = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     }));
     await wallet.waitForUpdate();
@@ -178,10 +178,10 @@ export const investInIssuanceFundExtraOutput = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     })]);
     await wallet.waitForUpdate();
@@ -368,7 +368,7 @@ export const investInIssuanceFundSmallerCauldronOutputTokenAmount = async ({
 } : {
   investAmountBch: number,
   provider: NetworkProvider,
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   adminMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   olandoCategory: string,
@@ -400,7 +400,7 @@ export const investInIssuanceFundSmallerCauldronOutputTokenAmount = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     }));
     await wallet.waitForUpdate();
@@ -421,10 +421,10 @@ export const investInIssuanceFundSmallerCauldronOutputTokenAmount = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     })]);
 
@@ -589,7 +589,7 @@ export const investInIssuanceFundGreaterCauldronOutputTokenAmount = async ({
 } : {
   investAmountBch: number,
   provider: NetworkProvider,
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   adminMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   olandoCategory: string,
@@ -621,7 +621,7 @@ export const investInIssuanceFundGreaterCauldronOutputTokenAmount = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     }));
     await wallet.waitForUpdate();
@@ -642,10 +642,10 @@ export const investInIssuanceFundGreaterCauldronOutputTokenAmount = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: BigInt(investAmountBch * 1e8) + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     })]);
 

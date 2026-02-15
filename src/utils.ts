@@ -4,7 +4,7 @@ import AuthGuardArtifact from "../artifacts/AuthGuard.artifact.js";
 import CauldronPoolArtifact from "../artifacts/CauldronPool.artifact.js";
 import IssuanceFundArtifact from "../artifacts/IssuanceFund.artifact.js";
 import Multisig_2of3Artifact from "../artifacts/Multisig_2of3.artifact.js";
-import { TestNetWallet, TokenI, Utxo, Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, TestNetWallet, TokenI, Utxo, Wallet } from "mainnet-js";
 
 export const MaxTokenSupply = 8530600968_64n; // initial contract supply
 //export const AuthGuardInitialSupply = 8888888888888888_88n; // OLA genesis supply
@@ -96,7 +96,7 @@ export const findAuthGuard = async ({
   } : {
     predeployment: boolean,
     provider: NetworkProvider,
-    wallet: Wallet | TestNetWallet,
+    wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
     olandoCategory: string
   }) => {
   const userUtxos = await wallet.getUtxos();

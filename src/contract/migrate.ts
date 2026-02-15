@@ -2,7 +2,7 @@ import { Contract, NetworkProvider, SignatureTemplate, TransactionBuilder } from
 import IssuanceFundArtifact from "../../artifacts/IssuanceFund.artifact";
 import Multisig_2of3Artifact from "../../artifacts/Multisig_2of3.artifact";
 import { addressToLockScript, toTokenAddress } from "../utils";
-import { TestNetWallet, Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, TestNetWallet, Wallet } from "mainnet-js";
 
 // Migrates the IssuanceFund contract to a new instance, changes admin or council multisigs. Or does all actions at once.
 export const migrate = async ({
@@ -21,7 +21,7 @@ export const migrate = async ({
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   newAdminMultisigContractAddress: string,
   newIssuanceFundContractAddress: string,
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   signatures: [Uint8Array | SignatureTemplate, Uint8Array | SignatureTemplate],
   olandoCategory: string,
   send?: boolean,

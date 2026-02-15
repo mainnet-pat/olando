@@ -2,7 +2,7 @@ import { binsAreEqual, hexToBin, privateKeyToP2pkhLockingBytecode } from "@bitau
 import { type SpendableCoin } from "cashlab";
 import { ExchangeLab, type GenerateChainedTradeTxResult, type PoolTrade, type PoolV0, type PoolV0Parameters, type TradeResult, type TradeTxResult } from "cashlab/build/cauldron/index.js";
 import { bigIntArraySortPolyfill, BurnTokenException, PayoutAmountRuleType, type PayoutRule, SpendableCoinType } from "cashlab/build/common/index.js";
-import { type TestNetWallet, type TokenI, type Utxo, type Wallet } from "mainnet-js";
+import { HDWallet, TestNetHDWallet, type TestNetWallet, type TokenI, type Utxo, type Wallet } from "mainnet-js";
 
 export type RostrumCauldronContractSubscribeResponse = {
   type: string,
@@ -148,7 +148,7 @@ export const proposeTrade = async ({
  * Funds a proposed trade by selecting input coins from a wallet and generating trade transactions.
  *
  * @param {Object} options - The options for funding the trade.
- * @param {Wallet | TestNetWallet } options.wallet - The wallet to use for funding the trade.
+ * @param {Wallet | TestNetWallet | HDWallet | TestNetHDWallet } options.wallet - The wallet to use for funding the trade.
  * @param {TradeResult} options.tradeProposal - The trade proposal containing the trade entries.
  * @param {bigint} [options.txFeePerByte=1n] - The transaction fee per byte.
  * @param {boolean} [options.burnDustTokens=true] - Whether to burn dust tokens.
@@ -162,7 +162,7 @@ export const fundProposedTrade = async ({
     burnDustTokens = true,
     utxos = undefined, // optional utxos to use instead of wallet's
   } : {
-    wallet: Wallet | TestNetWallet,
+    wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
     tradeProposal: TradeProposal,
     txFeePerByte?: bigint,
     burnDustTokens?: boolean,
@@ -370,7 +370,7 @@ export const fundProposedTrade = async ({
  * @param tradeTxList - The list of trade transactions to be broadcasted.
  * @returns A promise that resolves to an array of transaction IDs for the submitted transactions.
  */
-export const broadcastTrade = async (wallet: Wallet | TestNetWallet, tradeTxList: TradeTxResult[]) => {
+export const broadcastTrade = async (wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet, tradeTxList: TradeTxResult[]) => {
   const txIds: string[] = [];
   for (const tradeTx of tradeTxList) {
     const txid = await wallet.submitTransaction(tradeTx.txbin, true);

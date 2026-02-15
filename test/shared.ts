@@ -1,9 +1,11 @@
 import { encodeCashAddress, encodePrivateKeyWif, hash160, hexToBin, secp256k1 } from "@bitauth/libauth";
 import { Contract, MockNetworkProvider, randomNFT, randomUtxo, SignatureTemplate, Utxo as CsUtxo } from "cashscript";
-import { binToHex, TestNetWallet, TokenI, Utxo, } from "mainnet-js";
+import { binToHex, sha256, TestNetHDWallet, TestNetWallet, TokenI, utf8ToBin, Utxo, } from "mainnet-js";
 import AuthGuardArtifact from "../artifacts/AuthGuard.artifact.js";
 import Multisig_2of3Artifact from "../artifacts/Multisig_2of3.artifact.js";
 import { AuthGuardInitialSupply, getCauldronPoolContractInstance, olandoCategory, replaceArtifactPlaceholders } from "../src";
+
+export const aliceHDXpriv = "tprv8fUEjWYNqhPXCBSccqfHZ7EJgqpA4rZ5v6kMchMRZfMbacsVUqv2xzvEBRveB1251NXBJKM1oJcSYjM3SufctUovZWp4VwVadGvsAGM6po7";
 
 export const alicePriv = hexToBin('1'.repeat(64));
 export const aliceSigTemplate = new SignatureTemplate(alicePriv);
@@ -29,9 +31,15 @@ export const davePub = secp256k1.derivePublicKeyCompressed(davePriv) as Uint8Arr
 export const davePkh = hash160(davePub);
 export const daveAddress = encodeCashAddress({ prefix: 'bchtest', type: 'p2pkh', payload: davePkh, throwErrors: true }).address;
 
-export const MockWallet = async (provider: MockNetworkProvider, privKey?: Uint8Array): Promise<TestNetWallet> => {
-  const wallet = await TestNetWallet.fromPrivateKey(privKey ?? alicePriv);
-  wallet.provider.getUtxos = async (cashaddr: string): Promise<Utxo[]> => {
+type WalletProvider = {
+  getUtxos: (cashaddr: string) => Promise<Utxo[]>;
+  subscribeToAddress: (cashaddr: string, callback: (args: [address: string, status: string | null]) => void) => Promise<() => void>;
+  getBalance: (cashaddr: string) => Promise<bigint>;
+  getHistory: (address: string, fromHeight?: number, toHeight?: number) => Promise<any[]>;
+};
+
+async function patchProvider(provider: MockNetworkProvider, walletProvider: WalletProvider) {
+  walletProvider.getUtxos = async (cashaddr: string): Promise<Utxo[]> => {
     const utxos = await provider.getUtxos(cashaddr);
     return utxos.map(utxo => ({
       ...utxo,
@@ -39,15 +47,70 @@ export const MockWallet = async (provider: MockNetworkProvider, privKey?: Uint8A
     })) as Utxo[];
   };
 
-  wallet.submitTransaction = async (transaction: Uint8Array, awaitPropagation?: boolean | undefined): Promise<string> => {
+  walletProvider.subscribeToAddress = async (cashaddr: string, callback: (args: [address: string, status: string | null]) => void) => {    
+    let prevStatus: string | null = null;
+    const interval = setInterval(async () => {
+      const utxos = await provider.getUtxos(cashaddr);
+      if (!utxos.length) {
+        callback([cashaddr, null]);
+      } else {
+        const status = binToHex(sha256.hash(utf8ToBin(utxos.reduce((prev, curr) => {
+          return prev + curr.txid + curr.vout;
+        }, ""))));
+        if (status !== prevStatus) {
+          callback([cashaddr, status]);
+        }
+        prevStatus = status;
+      }
+    }, 250);
+
+    return async () => {
+      clearInterval(interval);
+    };
+  };
+
+  walletProvider.getBalance = async (cashaddr: string): Promise<bigint> => {
+    const utxos = await provider.getUtxos(cashaddr);
+    return utxos.reduce((sum, utxo) => sum + utxo.satoshis, 0n);
+  };
+
+  walletProvider.getHistory = async (_address: string, _fromHeight: number = 0, _toHeight: number = -1) => {
+    return [];
+  };
+}
+
+export const MockWallet = async (provider: MockNetworkProvider, privKey?: Uint8Array): Promise<TestNetWallet> => {
+  const wallet = await TestNetWallet.fromPrivateKey(privKey ?? alicePriv);
+
+  await patchProvider(provider, wallet.provider);
+
+  wallet.submitTransaction = async (transaction: Uint8Array, _awaitPropagation?: boolean): Promise<string> => {
     const txid = await provider.sendRawTransaction(binToHex(transaction));
     return txid;
   };
 
   return wallet;
-}
+};
 
-export const setupAuthGuard = async (provider: MockNetworkProvider) => {
+export const MockHDWallet = async (provider: MockNetworkProvider, xpriv?: string): Promise<TestNetHDWallet> => {
+  const wallet = new TestNetHDWallet();
+
+  await patchProvider(provider, wallet.provider);
+
+  wallet.submitTransaction = async (transaction: Uint8Array, _awaitPropagation?: boolean): Promise<string> => {
+    const txid = await provider.sendRawTransaction(binToHex(transaction));
+    return txid;
+  };
+
+  // @ts-ignore
+  wallet.xPriv = xpriv ?? aliceHDXpriv;
+  // @ts-ignore
+  await wallet.initialize();
+
+  return wallet;
+};
+
+export const setupAuthGuard = async (provider: MockNetworkProvider, address?: string) => {
   const authKeyUtxo = randomUtxo({
     satoshis: 1000n,
     token: randomNFT({
@@ -57,7 +120,7 @@ export const setupAuthGuard = async (provider: MockNetworkProvider) => {
       }
     })
   });
-  provider.addUtxo(aliceAddress, authKeyUtxo);
+  provider.addUtxo(address ?? aliceAddress, authKeyUtxo);
 
   const authGuardContract = new Contract(AuthGuardArtifact, [binToHex(hexToBin(authKeyUtxo.token!.category).reverse())], { provider, addressType: "p2sh20" });
 

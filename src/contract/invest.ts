@@ -1,7 +1,7 @@
 import { NetworkProvider, SignatureTemplate, TransactionBuilder, Utxo } from "cashscript";
 import { libauthOutputToCashScriptOutput, zip } from "cashscript/dist/utils";
-import { SendRequest, TestNetWallet, Wallet } from "mainnet-js";
-import { binToHex, hexToBin } from "@bitauth/libauth";
+import { HDWallet, SendRequest, TestNetHDWallet, TestNetWallet, Wallet } from "mainnet-js";
+import { binToHex, hexToBin, privateKeyToP2pkhLockingBytecode } from "@bitauth/libauth";
 import { buildSwapTransaction } from "../swap";
 import { vmToBigInt, getCauldronPoolContractInstance, toTokenAddress, padVmNumber, addressToLockScript, require, MaxTokenSupply, toMainnetUtxo } from "../utils";
 import { Contract } from "cashscript";
@@ -19,7 +19,7 @@ export const investInIssuanceFund = async ({
 } : {
   investAmountBch: number,
   provider: NetworkProvider,
-  wallet: Wallet | TestNetWallet,
+  wallet: Wallet | TestNetWallet | HDWallet | TestNetHDWallet,
   councilMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   adminMultisigContract: Contract<typeof Multisig_2of3Artifact>,
   olandoCategory: string,
@@ -53,7 +53,7 @@ export const investInIssuanceFund = async ({
 
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     }), {
       queryBalance: false,
@@ -79,10 +79,10 @@ export const investInIssuanceFund = async ({
 
   if (!investmentUtxo) {
     await wallet.send([new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: investAmountSat + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.cashaddr,
+      cashaddr: wallet.getDepositAddress(),
       value: 1000n,
     })], {
       queryBalance: false,
@@ -102,18 +102,18 @@ export const investInIssuanceFund = async ({
   }
 
   // a BCH-only utxo at index 1 to be used to balance the council output
-  const councilUtxo = userBchUtxos.find(u =>
+  const councilFundUtxo = userBchUtxos.find(u =>
     u.satoshis >= 1000n &&
     !(u.txid === investmentUtxo.txid && // ensure it's not the same as the investment UTXO
       u.vout === investmentUtxo.vout) // ensure it's not the same as the investment UTXO
   );
 
-  if (!councilUtxo) {
+  if (!councilFundUtxo) {
     throw new Error(`No council UTXO found in wallet`);
   }
 
   console.log("building cauldron swap tx base");
-  const utxos = userUtxos.filter(u => !(u.txid === councilUtxo.txid && u.vout === councilUtxo.vout));
+  const utxos = userUtxos.filter(u => !(u.txid === councilFundUtxo.txid && u.vout === councilFundUtxo.vout));
   const { tradeTxList: proposedTxs, pools } = (await buildSwapTransaction(investAmountSat, wallet, olandoCategory, utxos));
   const proposedTx = proposedTxs[0]!;
 
@@ -161,15 +161,15 @@ export const investInIssuanceFund = async ({
 
   require(issue <= currentEmissionCap - issued, "Issue amount exceeds current emission cap");
 
-  const privKey = wallet.walletCache?.get(councilUtxo.address)?.privateKey;
+  const privKey = wallet.walletCache?.get(councilFundUtxo.address)?.privateKey;
   if (!privKey) {
-    throw new Error(`Private key not found in wallet cache for address ${councilUtxo.address}`);
+    throw new Error(`Private key not found in wallet cache for address ${councilFundUtxo.address}`);
   }
 
   const aliceSigTemplate = new SignatureTemplate(privKey);
   const builder = new TransactionBuilder({ provider })
     .addInput(contractUtxo, issuanceFundContract.unlock.issue())
-    .addInput(councilUtxo, aliceSigTemplate.unlockP2PKH());
+    .addInput(councilFundUtxo, aliceSigTemplate.unlockP2PKH());
 
   // we are assuming here that bch investment input is always the last input, paying for the trade in full
   cauldronPoolUtxos.forEach((utxo, index) => {
@@ -215,6 +215,10 @@ export const investInIssuanceFund = async ({
       const copy = structuredClone(output);
       copy.valueSatoshis = 1000n; // set token output satoshis to 1000n
       copy.token!.amount = cauldronTradeAdjustedTokenAmount; // 95% of the cauldron pool token output
+      
+      // force locking bytecode to be the same as investment's utxo
+      // this is needed due to the contract being designed for single-address wallets first
+      copy.lockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: privKey, throwErrors: true })
 
       builder.addOutput(libauthOutputToCashScriptOutput(copy));
       return;
