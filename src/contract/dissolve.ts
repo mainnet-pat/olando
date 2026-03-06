@@ -66,18 +66,23 @@ export const dissolveIssuanceFund = async ({
     throw new Error(`No funding UTXO found in wallet`);
   }
 
-  const privKey = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
-  if (!privKey) {
+  const authKeyPriv = wallet.walletCache.get(authGuard.authKeyUtxo.address)?.privateKey;
+  if (!authKeyPriv) {
+    throw new Error(`Private key for auth key UTXO not found in wallet cache`);
+  }
+
+  const fundingPriv = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
+  if (!fundingPriv) {
     throw new Error(`Private key for funding UTXO not found in wallet cache`);
   }
-  const aliceSigTemplate = new SignatureTemplate(privKey);
+
   console.log("building dissolve tx");
   const builder = new TransactionBuilder({ provider })
     .addInput(authGuard.authGuardUtxo, authGuard.authGuardContract.unlock.unlockWithNft(true))
-    .addInput(authGuard.authKeyUtxo, aliceSigTemplate.unlockP2PKH())
+    .addInput(authGuard.authKeyUtxo, new SignatureTemplate(authKeyPriv).unlockP2PKH())
     .addInput(adminUtxo, adminMultisigContract.unlock.spend(...(signatures as [Uint8Array | SignatureTemplate, Uint8Array | SignatureTemplate]), 0n))
     .addInput(contractUtxo, issuanceFundContract.unlock.dissolveIntoAuthguard())
-    .addInput(fundingUtxo, aliceSigTemplate.unlockP2PKH())
+    .addInput(fundingUtxo, new SignatureTemplate(fundingPriv).unlockP2PKH())
     .addOutput({
       to: authGuard.authGuardContract.tokenAddress,
       amount: authGuard.authGuardUtxo.satoshis,

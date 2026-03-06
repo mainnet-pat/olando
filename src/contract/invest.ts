@@ -51,9 +51,13 @@ export const investInIssuanceFund = async ({
     throw new Error(`No BCH UTXOs found in wallet`);
   }
 
+  // The contract requires tx.inputs[1].lockingBytecode == investor's token output,
+  // so investmentUtxo and councilFundUtxo must share the same address.
+  const depositAddress = wallet.getDepositAddress();
+
   if (userBchUtxos.length === 1) {
     await wallet.send(new SendRequest({
-      cashaddr: wallet.getDepositAddress(),
+      cashaddr: depositAddress,
       value: 1000n,
     }), {
       queryBalance: false,
@@ -72,17 +76,32 @@ export const investInIssuanceFund = async ({
     throw new Error(`Not enough BCH balance to invest ${investAmountBch} BCH, current balance: ${Number(balance) / 1e8} BCH`);
   }
 
-  // funding + cauldron token-buy bch input
-  let investmentUtxo = userBchUtxos.find(u =>
-    u.satoshis >= investAmountSat + 5000n
-  );
+  // Find a pair of BCH UTXOs at the same address: one large enough for the investment
+  // (funding + cauldron token-buy), and one for the council output balance (>= 1000 sats).
+  let investmentUtxo: typeof userBchUtxos[0] | undefined;
+  let councilFundUtxo: typeof userBchUtxos[0] | undefined;
 
-  if (!investmentUtxo) {
+  for (const u of userBchUtxos) {
+    if (u.satoshis < investAmountSat + 5000n) continue;
+    const partner = userBchUtxos.find(v =>
+      v.satoshis >= 1000n &&
+      v.address === u.address &&
+      !(v.txid === u.txid && v.vout === u.vout)
+    );
+    if (partner) {
+      investmentUtxo = u;
+      councilFundUtxo = partner;
+      break;
+    }
+  }
+
+  if (!investmentUtxo || !councilFundUtxo) {
+    // No same-address pair found — consolidate both to depositAddress
     await wallet.send([new SendRequest({
-      cashaddr: wallet.getDepositAddress(),
+      cashaddr: depositAddress,
       value: investAmountSat + 5000n,
     }), new SendRequest({
-      cashaddr: wallet.getDepositAddress(),
+      cashaddr: depositAddress,
       value: 1000n,
     })], {
       queryBalance: false,
@@ -92,24 +111,28 @@ export const investInIssuanceFund = async ({
 
     userUtxos = await wallet.getUtxos();
     userBchUtxos = userUtxos.filter(u => u.token === undefined);
-    investmentUtxo = userBchUtxos.find(u =>
-      u.satoshis >= investAmountSat + 5000n
-    );
+
+    for (const u of userBchUtxos) {
+      if (u.satoshis < investAmountSat + 5000n) continue;
+      const partner = userBchUtxos.find(v =>
+        v.satoshis >= 1000n &&
+        v.address === u.address &&
+        !(v.txid === u.txid && v.vout === u.vout)
+      );
+      if (partner) {
+        investmentUtxo = u;
+        councilFundUtxo = partner;
+        break;
+      }
+    }
   }
 
   if (!investmentUtxo) {
     throw new Error(`No funding UTXO found in wallet`);
   }
 
-  // a BCH-only utxo at index 1 to be used to balance the council output
-  const councilFundUtxo = userBchUtxos.find(u =>
-    u.satoshis >= 1000n &&
-    !(u.txid === investmentUtxo.txid && // ensure it's not the same as the investment UTXO
-      u.vout === investmentUtxo.vout) // ensure it's not the same as the investment UTXO
-  );
-
   if (!councilFundUtxo) {
-    throw new Error(`No council UTXO found in wallet`);
+    throw new Error(`No council UTXO found at the same address as any funding UTXO`);
   }
 
   console.log("building cauldron swap tx base");
@@ -161,21 +184,28 @@ export const investInIssuanceFund = async ({
 
   require(issue <= currentEmissionCap - issued, "Issue amount exceeds current emission cap");
 
-  const privKey = wallet.walletCache?.get(councilFundUtxo.address)?.privateKey;
-  if (!privKey) {
+  // The contract requires tx.inputs[1].lockingBytecode == investor's token output lockingBytecode,
+  // so the council-balancing UTXO at input[1] must be at the same address as the investment UTXO.
+  const investPrivKey = wallet.walletCache?.get(councilFundUtxo.address)?.privateKey;
+  if (!investPrivKey) {
     throw new Error(`Private key not found in wallet cache for address ${councilFundUtxo.address}`);
   }
 
-  const aliceSigTemplate = new SignatureTemplate(privKey);
   const builder = new TransactionBuilder({ provider })
     .addInput(contractUtxo, issuanceFundContract.unlock.issue())
-    .addInput(councilFundUtxo, aliceSigTemplate.unlockP2PKH());
+    .addInput(councilFundUtxo, new SignatureTemplate(investPrivKey).unlockP2PKH());
 
   // we are assuming here that bch investment input is always the last input, paying for the trade in full
   cauldronPoolUtxos.forEach((utxo, index) => {
     const pkh = pools.active.find(pool => pool.txid === utxo.txid && pool.tx_pos === utxo.vout)?.owner_pkh;
     if (!pkh) {
-      builder.addInput(utxo, aliceSigTemplate.unlockP2PKH());
+      // user-owned BCH input from the cauldron swap — look up the correct key for this UTXO's address
+      const userUtxo = userUtxos.find(u => u.txid === utxo.txid && u.vout === utxo.vout);
+      const utxoPrivKey = userUtxo ? wallet.walletCache?.get(userUtxo.address)?.privateKey : undefined;
+      if (!utxoPrivKey) {
+        throw new Error(`Private key not found in wallet cache for cauldron input UTXO ${utxo.txid}:${utxo.vout}`);
+      }
+      builder.addInput(utxo, new SignatureTemplate(utxoPrivKey).unlockP2PKH());
       return;
     }
     builder.addInput(utxo, getCauldronPoolContractInstance(provider, hexToBin(pkh)).unlock.exchange());
@@ -216,9 +246,8 @@ export const investInIssuanceFund = async ({
       copy.valueSatoshis = 1000n; // set token output satoshis to 1000n
       copy.token!.amount = cauldronTradeAdjustedTokenAmount; // 95% of the cauldron pool token output
       
-      // force locking bytecode to be the same as investment's utxo
-      // this is needed due to the contract being designed for single-address wallets first
-      copy.lockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: privKey, throwErrors: true })
+      // force locking bytecode to match input[1] (councilFundUtxo), as required by the contract
+      copy.lockingBytecode = privateKeyToP2pkhLockingBytecode({ privateKey: investPrivKey, throwErrors: true })
 
       builder.addOutput(libauthOutputToCashScriptOutput(copy));
       return;

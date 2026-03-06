@@ -9,10 +9,16 @@ describe('test contract functions', () => {
     const wallet = await MockHDWallet(provider);
     provider.reset();
 
+    // Large UTXO for deploy funding (consumed by deployContractFromAuthGuard)
     provider.addUtxo(wallet.getDepositAddress(0), randomUtxo({
       satoshis: BigInt(0.12 * 1e8),
     }));
 
+    // Two UTXOs at the same address for invest: the contract requires
+    // investmentUtxo and councilFundUtxo to share the same address
+    provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
+      satoshis: BigInt(0.01 * 1e8),
+    }));
     provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
       satoshis: 1000n,
     }));
@@ -54,6 +60,9 @@ describe('test contract functions', () => {
       satoshis: BigInt(0.12 * 1e8),
     }));
 
+    provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
+      satoshis: BigInt(0.01 * 1e8),
+    }));
     provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
       satoshis: 1000n,
     }));
@@ -112,6 +121,9 @@ describe('test contract functions', () => {
       satoshis: BigInt(0.12 * 1e8),
     }));
 
+    provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
+      satoshis: BigInt(0.01 * 1e8),
+    }));
     provider.addUtxo(wallet.getDepositAddress(1), randomUtxo({
       satoshis: 1000n,
     }));

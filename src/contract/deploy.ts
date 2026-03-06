@@ -43,15 +43,20 @@ export const deployContractFromAuthGuard = async ({
 
   const fundingUtxo = utxos.find(utxo => utxo.token === undefined && utxo.satoshis >= 100000n)!;
 
-  const deployerPriv = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
-  if (!deployerPriv) {
+  const authKeyPriv = wallet.walletCache.get(authGuard.authKeyUtxo.address)?.privateKey;
+  if (!authKeyPriv) {
+    throw new Error(`No private key found for auth key UTXO address ${authGuard.authKeyUtxo.address}`);
+  }
+
+  const fundingPriv = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
+  if (!fundingPriv) {
     throw new Error(`No private key found for funding UTXO address ${fundingUtxo.address}`);
   }
 
   const builder = new TransactionBuilder({ provider })
     .addInput(authGuard.authGuardUtxo, authGuard.authGuardContract.unlock.unlockWithNft(true))
-    .addInput(authGuard.authKeyUtxo, new SignatureTemplate(deployerPriv).unlockP2PKH())
-    .addInput(fundingUtxo, new SignatureTemplate(deployerPriv).unlockP2PKH())
+    .addInput(authGuard.authKeyUtxo, new SignatureTemplate(authKeyPriv).unlockP2PKH())
+    .addInput(fundingUtxo, new SignatureTemplate(fundingPriv).unlockP2PKH())
     .addOutput({
       to: authGuard.authGuardContract.tokenAddress,
       amount: authGuard.authGuardUtxo.satoshis,

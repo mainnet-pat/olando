@@ -65,16 +65,20 @@ export const donate = async ({
     throw new Error(`No ${olandoCategory} token UTXO found in wallet with at least ${donationTokenAmount}`);
   }
 
-  const privKey = wallet.walletCache.get(donationUtxo.address)?.privateKey;
-  if (!privKey) {
+  const donationPriv = wallet.walletCache.get(donationUtxo.address)?.privateKey;
+  if (!donationPriv) {
     throw new Error(`No private key found for donation UTXO address ${donationUtxo.address}`);
   }
 
-  const aliceSigTemplate = new SignatureTemplate(privKey);
+  const fundingPriv = wallet.walletCache.get(fundingUtxo.address)?.privateKey;
+  if (!fundingPriv) {
+    throw new Error(`No private key found for funding UTXO address ${fundingUtxo.address}`);
+  }
+
   const builder = new TransactionBuilder({ provider })
     .addInput(contractUtxo, issuanceFundContract.unlock.donate())
-    .addInput(donationUtxo, aliceSigTemplate.unlockP2PKH())
-    .addInput(fundingUtxo, aliceSigTemplate.unlockP2PKH())
+    .addInput(donationUtxo, new SignatureTemplate(donationPriv).unlockP2PKH())
+    .addInput(fundingUtxo, new SignatureTemplate(fundingPriv).unlockP2PKH())
     .addOutput({
       to: issuanceFundContract.tokenAddress,
       amount: contractUtxo.satoshis,
